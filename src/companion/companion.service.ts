@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
-import { Injectable, UploadedFile } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { CreateCompanionDto } from './dto/create-companion.dto';
 import { UpdateCompanionDto } from './dto/update-companion.dto';
 import { PrismaService } from 'src/prisma-orm/prisma-orm.service';
@@ -15,10 +15,15 @@ import { SetTagToUserDto } from './dto/set-tag-to-companion.dto';
 import { SetDateTypeToUserDto } from './dto/set-date-type-to-companion.dto copy';
 import { CompanionFilterDto } from './dto/companion-filter.dto';
 import { UserNotFoundByIdError } from 'src/common/errors';
+import { ImageUploadService } from 'src/image-upload/services/image-upload.service';
 
 @Injectable()
 export class CompanionService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(CompanionService.name);
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly imageUploadService: ImageUploadService,
+  ) {}
 
   async create(createCompanionDto: CreateCompanionDto) {
 
@@ -75,32 +80,66 @@ export class CompanionService {
     return successResponse(companion);
   }
 
-  async addPhoto(userId: number, @UploadedFile() file: Express.Multer.File) {
-    const companion = await this.prisma.companionProfile.findUnique({
-      where: {
-        userId: userId,
-      },
+  async uploadAndAddPhotos(
+    userId: number,
+    files: Array<Express.Multer.File>,
+  ) {
+    const companionProfile = await this.prisma.companionProfile.findUnique({
+      where: { userId },
     });
-    if (!companion) {
+
+    if (!companionProfile) {
       throw new CompanionNotExistsError(userId);
     }
 
-    const normalizedPath = file.path.replace(/\\/g, '/');
+    const uploadedPhotosInfo = [];
 
-    const photo = await this.prisma.photo.create({
-      data: {
-        url: normalizedPath,
-        cloudinaryId: `${Math.random()}-${new Date().toString()}`,
-        companionProfile: {
-          connect: {
-            id: companion.id,
+    for (const file of files) {
+      try {
+        const uploadResult = await this.imageUploadService.uploadImage(
+          file.buffer,
+          `${userId}_${companionProfile.id}_${Date.now()}`, // Generar un nombre de archivo único
+        );
+
+        const photo = await this.prisma.photo.create({
+          data: {
+            url: uploadResult.secure_url,
+            cloudinaryId: uploadResult.public_id,
+            companionProfile: {
+              connect: {
+                id: companionProfile.id,
+              },
+            },
           },
-        },
-      },
-    });
+        });
+        uploadedPhotosInfo.push({
+          url: photo.url,
+          cloudinaryId: photo.cloudinaryId,
+        });
+      } catch (error) {
+        this.logger.error(
+          `Error uploading image for user ${userId}: ${error.message}`,
+          error.stack,
+        );
+        // Considerar si continuar con otras imágenes o lanzar un error general.
+        // Por ahora, se registrará el error y se continuará.
+        // Podría ser mejor acumular errores y devolverlos.
+        throw new InternalServerErrorException(
+          `Error al subir la imagen ${file.originalname}: ${error.message}`,
+        );
+      }
+    }
 
-    return successResponse(photo);
+    return successResponse(
+      uploadedPhotosInfo,
+      'Fotos subidas y asociadas exitosamente.',
+    );
   }
+
+  // El método addPhoto original puede ser eliminado o comentado si ya no se usa.
+  // async addPhoto(userId: number, @UploadedFile() file: Express.Multer.File) {
+  // ...
+  // }
 
   async findAll(filters: CompanionFilterDto) {
     const filter = this.buildWhereConditions(filters);

@@ -13,9 +13,13 @@ import { MulterModule } from '@nestjs/platform-express';
 import { CompanionAttributesModule } from './companion-attributes/companion-attributes.module';
 import { PaymentsModule } from './payments/payments.module';
 import { BookingModule } from './booking/booking.module';
+import { ImageUploadModule } from './image-upload/image-upload.module';
+import { TasksModule } from './tasks/tasks.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     ServeStaticModule.forRoot({
       rootPath: join(process.cwd(), 'uploads'),
       serveRoot: '/uploads',
@@ -30,6 +34,8 @@ import { BookingModule } from './booking/booking.module';
     CompanionAttributesModule,
     PaymentsModule,
     BookingModule,
+    ImageUploadModule,
+    TasksModule,
   ],
   controllers: [AppController],
   providers: [

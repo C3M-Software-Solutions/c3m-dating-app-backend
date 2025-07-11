@@ -40,9 +40,9 @@ model CompanionProfile {
   department        String
   district          String
   description       String
-  imageUrl          String?
   rating            Float?  @default(5.0)
   price             Float
+  isApproved        Boolean @default(false)
   sexualOrientation String
   height            Float
   gender            String

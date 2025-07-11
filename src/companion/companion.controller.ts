@@ -7,23 +7,29 @@ import {
   Param,
   Delete,
   UseInterceptors,
-  UploadedFile,
+  UploadedFiles,
   BadRequestException,
   UseGuards,
   Req,
   Query,
+  ParseFilePipe,
+  MaxFileSizeValidator,
+  FileTypeValidator,
 } from '@nestjs/common';
 import { CompanionService } from './companion.service';
 import { CreateCompanionDto } from './dto/create-companion.dto';
 import { UpdateCompanionDto } from './dto/update-companion.dto';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { JwtAuthGuard } from 'src/auth/guard/jwt-auth.guard';
 import { RequestWithUser } from 'src/auth/types/auth.types';
 import { SetTagToUserDto } from './dto/set-tag-to-companion.dto';
 import { SetDateTypeToUserDto } from './dto/set-date-type-to-companion.dto copy';
 import { CompanionFilterDto } from './dto/companion-filter.dto';
+
+const MAX_PROFILE_IMAGE_COUNT = 5;
+const MAX_PROFILE_IMAGE_SIZE_MB = 5;
+const MAX_PROFILE_IMAGE_SIZE_BYTES = MAX_PROFILE_IMAGE_SIZE_MB * 1024 * 1024;
 
 @Controller('companion')
 export class CompanionController {
@@ -35,53 +41,46 @@ export class CompanionController {
   }
 
   @UseGuards(JwtAuthGuard)
-  @Post('upload')
+  @Post('upload-photos') // Renombrado para claridad
   @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (req, file, cb) => {
-          const ext = extname(file.originalname);
-          const randomName = Date.now() + '-' + Math.round(Math.random() * 1e9);
-          cb(null, `${randomName}${ext}`);
-        },
-      }),
+    FilesInterceptor('photos', MAX_PROFILE_IMAGE_COUNT, { // 'photos' como el nombre del campo, y MAX_COUNT
+      storage: memoryStorage(), // Usar memoryStorage para procesar en memoria
       limits: {
-        fileSize: 5 * 1024 * 1024, // máximo 5 MB
+        fileSize: MAX_PROFILE_IMAGE_SIZE_BYTES,
       },
       fileFilter: (req, file, cb) => {
-        const allowedTypes = [
-          'image/jpeg',
-          'image/png',
-          'image/jpg',
-          'application/pdf',
-        ];
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
         if (allowedTypes.includes(file.mimetype)) {
           cb(null, true);
         } else {
-          cb(new BadRequestException('Tipo de archivo no permitido'), false);
+          cb(
+            new BadRequestException(
+              `Tipo de archivo no permitido: ${file.mimetype}. Permitidos: ${allowedTypes.join(', ')}`,
+            ),
+            false,
+          );
         }
       },
     }),
   )
-  async uploadFile(
-    @UploadedFile() file: Express.Multer.File,
+  async uploadPhotos(
+    @UploadedFiles(
+      new ParseFilePipe({
+        validators: [
+          new MaxFileSizeValidator({ maxSize: MAX_PROFILE_IMAGE_SIZE_BYTES }),
+          new FileTypeValidator({ fileType: /image\/(jpeg|png|webp|jpg)/ }),
+        ],
+        fileIsRequired: true,
+      }),
+    )
+    files: Array<Express.Multer.File>,
     @Req() req: RequestWithUser,
   ) {
-    if (!file) {
-      return { success: false, message: 'No se subió ningún archivo' };
+    if (!files || files.length === 0) {
+      throw new BadRequestException('No se subieron archivos.');
     }
-
-    // agregar la foto al user en mi bd
-    return this.companionService.addPhoto(+req.user.userId, file);
-
-    // return {
-    //   success: true,
-    //   filename: file.filename,
-    //   originalName: file.originalname,
-    //   size: file.size,
-    //   url: `/uploads/${file.filename}`, // este es el path accesible vía navegador
-    // };
+    // Llamar al servicio para manejar la subida y asociación de las fotos
+    return this.companionService.uploadAndAddPhotos(+req.user.userId, files);
   }
 
   @Post('/tag')
