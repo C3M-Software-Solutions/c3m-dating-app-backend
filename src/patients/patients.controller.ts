@@ -6,9 +6,12 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { JwtAuthGuard } from 'src/auth/guard/jwt-auth.guard';
+import { ModuleGuard } from 'src/common/guards/module.guard';
+import { RequiredModule } from 'src/common/decorators/required-module.decorator';
 
 @Controller('patients')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ModuleGuard)
+@RequiredModule('patients')
 export class PatientsController {
   constructor(private readonly patientsService: PatientsService) {}
 

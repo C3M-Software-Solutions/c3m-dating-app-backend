@@ -2,9 +2,12 @@ import { Controller, Get, Post, Body, Param, ParseIntPipe, UseGuards } from '@ne
 import { DentalRecordsService } from './dental-records.service';
 import { CreateDentalRecordDto } from './dto/create-dental-record.dto';
 import { JwtAuthGuard } from 'src/auth/guard/jwt-auth.guard';
+import { ModuleGuard } from 'src/common/guards/module.guard';
+import { RequiredModule } from 'src/common/decorators/required-module.decorator';
 
 @Controller('dental-records')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ModuleGuard)
+@RequiredModule('dental-records')
 export class DentalRecordsController {
   constructor(private readonly dentalRecordsService: DentalRecordsService) {}
 

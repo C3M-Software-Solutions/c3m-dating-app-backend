@@ -3,9 +3,12 @@ import { ClinicalConfigService } from './clinical-config.service';
 import { CreateClinicalServiceDto } from './dto/clinical-service.dto';
 import { CreateRoomDto } from './dto/room.dto';
 import { JwtAuthGuard } from 'src/auth/guard/jwt-auth.guard';
+import { ModuleGuard } from 'src/common/guards/module.guard';
+import { RequiredModule } from 'src/common/decorators/required-module.decorator';
 
 @Controller('clinical-config')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ModuleGuard)
+@RequiredModule('clinical-config')
 export class ClinicalConfigController {
   constructor(private readonly configService: ClinicalConfigService) {}
 

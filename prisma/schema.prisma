@@ -27,8 +27,36 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  companionProfile CompanionProfile?
-  bookings         Booking[]
+  tierId            Int?
+  tier              Tier?     @relation(fields: [tierId], references: [id])
+  companionProfile  CompanionProfile?
+  bookings          Booking[]
+  notificationsSent     Notification[] @relation("SentNotifications")
+  notificationsReceived Notification[] @relation("ReceivedNotifications")
+}
+
+model Notification {
+  id          Int      @id @default(autoincrement())
+  title       String
+  message     String
+  type        String   @default("INFO") // INFO, REMINDER, ALERT
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  recipientId Int
+  senderId    Int?
+
+  recipient   User     @relation("ReceivedNotifications", fields: [recipientId], references: [id])
+  sender      User?    @relation("SentNotifications", fields: [senderId], references: [id])
+}
+
+model Tier {
+  id             Int      @id @default(autoincrement())
+  name           String   @unique
+  description    String?
+  allowedModules String[] // e.g. ["patients", "appointments", "odontogram"]
+
+  users          User[]
 }
 
 model CompanionProfile {

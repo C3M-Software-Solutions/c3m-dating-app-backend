@@ -19,6 +19,8 @@ import { AppointmentsModule } from './appointments/appointments.module';
 import { DentalRecordsModule } from './dental-records/dental-records.module';
 import { OdontogramModule } from './odontogram/odontogram.module';
 import { ReportsModule } from './reports/reports.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { TiersModule } from './tiers/tiers.module';
 
 @Module({
   imports: [
@@ -42,6 +44,8 @@ import { ReportsModule } from './reports/reports.module';
     DentalRecordsModule,
     OdontogramModule,
     ReportsModule,
+    NotificationsModule,
+    TiersModule,
   ],
   controllers: [AppController],
   providers: [

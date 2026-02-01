@@ -4,9 +4,12 @@ import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { CreateBlockedSlotDto } from './dto/create-blocked-slot.dto';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto';
 import { JwtAuthGuard } from 'src/auth/guard/jwt-auth.guard';
+import { ModuleGuard } from 'src/common/guards/module.guard';
+import { RequiredModule } from 'src/common/decorators/required-module.decorator';
 
 @Controller('appointments')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ModuleGuard)
+@RequiredModule('appointments')
 export class AppointmentsController {
   constructor(private readonly appointmentsService: AppointmentsService) {}
 

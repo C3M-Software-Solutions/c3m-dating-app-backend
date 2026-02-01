@@ -2,9 +2,12 @@ import { Controller, Get, Post, Body, Param, ParseIntPipe, UseGuards } from '@ne
 import { OdontogramService } from './odontogram.service';
 import { CreateOdontogramItemDto } from './dto/create-odontogram-item.dto';
 import { JwtAuthGuard } from 'src/auth/guard/jwt-auth.guard';
+import { ModuleGuard } from 'src/common/guards/module.guard';
+import { RequiredModule } from 'src/common/decorators/required-module.decorator';
 
 @Controller('odontogram')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ModuleGuard)
+@RequiredModule('odontogram')
 export class OdontogramController {
   constructor(private readonly odontogramService: OdontogramService) {}
 
