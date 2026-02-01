@@ -13,6 +13,12 @@ import { MulterModule } from '@nestjs/platform-express';
 import { CompanionAttributesModule } from './companion-attributes/companion-attributes.module';
 import { PaymentsModule } from './payments/payments.module';
 import { BookingModule } from './booking/booking.module';
+import { PatientsModule } from './patients/patients.module';
+import { ClinicalConfigModule } from './clinical-config/clinical-config.module';
+import { AppointmentsModule } from './appointments/appointments.module';
+import { DentalRecordsModule } from './dental-records/dental-records.module';
+import { OdontogramModule } from './odontogram/odontogram.module';
+import { ReportsModule } from './reports/reports.module';
 
 @Module({
   imports: [
@@ -30,6 +36,12 @@ import { BookingModule } from './booking/booking.module';
     CompanionAttributesModule,
     PaymentsModule,
     BookingModule,
+    PatientsModule,
+    ClinicalConfigModule,
+    AppointmentsModule,
+    DentalRecordsModule,
+    OdontogramModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [
